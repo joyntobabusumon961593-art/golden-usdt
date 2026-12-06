@@ -61,6 +61,12 @@ async function handler(req,res) {
     const path=url.pathname.replace(/^\/api\/?/,'').split('/').filter(Boolean);
     if(path[0]==='auth' && path[1]==='telegram' && req.method==='POST') {
       const user=validateInitData(req.body?.initData,c.bot);
+      const memberResponse=await fetch('https://api.telegram.org/bot'+c.bot+'/getChatMember?chat_id=@Golden_Usdt_community&user_id='+encodeURIComponent(user.id));
+      const memberData=await memberResponse.json().catch(()=>({}));
+      if(!memberResponse.ok || !memberData.ok) return json(res,503,{error:'Channel membership check is temporarily unavailable. Please try again later.'});
+      const member=memberData.result||{};
+      const joined=['creator','administrator','member'].includes(member.status) || (member.status==='restricted' && member.is_member===true);
+      if(!joined) return json(res,403,{membership_required:true,channel_url:'https://t.me/Golden_Usdt_community',error:'Please join our Telegram community channel first, then tap Verify Membership.'});
       await db('golden_users?on_conflict=telegram_user_id',{method:'POST',body:JSON.stringify({
         telegram_user_id:user.id,username:user.username||null,first_name:user.first_name||''
       }),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
