@@ -63,9 +63,20 @@ async function handler(req,res) {
       const user=validateInitData(req.body?.initData,c.bot);
       const launchParams=new URLSearchParams(req.body?.initData||'');
       const startParam=launchParams.get('start_param')||'';
-      const memberResponse=await fetch('https://api.telegram.org/bot'+c.bot+'/getChatMember?chat_id=@Golden_Usdt_community&user_id='+encodeURIComponent(user.id));
-      const memberData=await memberResponse.json().catch(()=>({}));
-      if(!memberResponse.ok || !memberData.ok) return json(res,503,{error:'Channel membership check is temporarily unavailable. Please try again later.'});
+      const memberUrl='https://api.telegram.org/bot'+c.bot+'/getChatMember?chat_id='+encodeURIComponent('@Golden_Usdt_community')+'&user_id='+encodeURIComponent(user.id);
+      let memberResponse,memberData={};
+      for(let attempt=0;attempt<2;attempt++){
+        try{
+          memberResponse=await fetch(memberUrl,{signal:AbortSignal.timeout(8000),cache:'no-store'});
+          memberData=await memberResponse.json().catch(()=>({}));
+          if(memberResponse.ok&&memberData.ok) break;
+        }catch(err){memberData={description:err.message||'Telegram request failed'};}
+        if(attempt===0) await new Promise(resolve=>setTimeout(resolve,500));
+      }
+      if(!memberResponse?.ok || !memberData.ok){
+        console.error('Telegram getChatMember failed:',memberResponse?.status,memberData.description||'Unknown Telegram API error');
+        return json(res,503,{error:'Telegram membership verification failed. '+String(memberData.description||'Please try again later.').slice(0,180)});
+      }
       const member=memberData.result||{};
       const joined=['creator','administrator','member'].includes(member.status) || (member.status==='restricted' && member.is_member===true);
       if(!joined) return json(res,403,{membership_required:true,channel_url:'https://t.me/Golden_Usdt_community',error:'Please join our Telegram community channel first, then tap Verify Membership.'});
