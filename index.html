@@ -215,8 +215,15 @@ body:before{
 #connect.gate #joinActions{position:relative;z-index:20;pointer-events:auto}
 #connect.gate #joinChannel{position:relative;z-index:30;display:block;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 #connect.gate #joinActions *{pointer-events:auto}
+
+#maintenanceScreen{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#302516 0%,#111522 42%,#090d18 100%);text-align:center}
+#maintenanceScreen.show{display:flex}
+#maintenanceScreen .maintenance-card{width:min(100%,420px);padding:30px 22px;border:1px solid #80652f;border-radius:24px;background:linear-gradient(145deg,#29271f,#191e2b);box-shadow:0 20px 60px #0008}
+#maintenanceScreen .maintenance-icon{font-size:54px;margin-bottom:14px}
+#maintenanceScreen h1{color:#f0c65d;font-size:25px;margin:0 0 12px}
+#maintenanceScreen p{color:#b9c1d0;line-height:1.6;margin:0}
 </style></head>
-<body><div class="toast" id="toast"></div><main class="app">
+<body><div id="maintenanceScreen"><div class="maintenance-card"><div class="maintenance-icon">🛠️</div><h1>Under Maintenance</h1><p>GOLDEN USDT is temporarily unavailable while we make improvements. Please try again later.</p></div></div><div class="toast" id="toast"></div><main class="app">
 <header class="top hidden" id="topHeader"><div class="brand"><div class="logo">G</div><div><h1>GOLDEN USDT</h1><p>REWARDS DASHBOARD</p></div></div></header>
 <section id="connect" class="splash"><div class="brand-animation" aria-hidden="true"><div class="brand-aura"></div><div class="brand-stars"><i></i><i></i><i></i><i></i><i></i></div><div class="brand-g">G</div><div class="brand-word"><span>GOLDEN</span><strong>USDT</strong></div><div class="brand-line"></div><div class="brand-caption">DIGITAL GOLD EXPERIENCE</div></div><h2 id="gateTitle" class="hidden">JOIN OUR TELEGRAM COMMUNITY</h2><p class="muted hidden" id="connectText"></p><div id="joinActions" class="hidden"><a class="btn gold wide" id="joinChannel" href="https://t.me/Golden_Usdt_community" onclick="openCommunityChannel(event)" style="display:block;position:relative;z-index:30;pointer-events:auto;touch-action:manipulation;text-align:center;text-decoration:none">JOIN TELEGRAM CHANNEL</a><button class="btn wide" id="verifyJoin" onclick="start()">VERIFY MEMBERSHIP</button><p class="muted">Join the community channel first. After joining, tap Verify Membership to unlock the Mini App.</p></div><button class="btn gold wide hidden" id="retry" onclick="start()">Try Again</button></section>
 <div id="appContent" class="hidden">
@@ -341,7 +348,10 @@ async function start(){
   const d=await a.json();
   if(a.status===403&&d.membership_required){token='';localStorage.removeItem('golden_session');$('connect').className='card gate';$('gateTitle').classList.remove('hidden');$('connectText').classList.remove('hidden');$('gateTitle').textContent='JOIN OUR TELEGRAM COMMUNITY';$('connectText').textContent='Join our official channel to continue.';$('joinActions').classList.remove('hidden');return}
   if(!a.ok)throw new Error(d.error||'Telegram login failed');
-  token=d.token;isAdmin=!!d.is_admin;localStorage.setItem('golden_session',token);await loadApp();
+  token=d.token;isAdmin=!!d.is_admin;localStorage.setItem('golden_session',token);
+  const cfgRes=await fetch('/api/app-config');const cfg=cfgRes.ok?await cfgRes.json():{};
+  if(cfg.maintenance_enabled&&!isAdmin){$('maintenanceScreen').classList.add('show');$('connect').classList.add('hidden');return;}
+  await loadApp();
  }catch(e){token='';localStorage.removeItem('golden_session');$('connect').className='card gate';$('gateTitle').classList.remove('hidden');$('connectText').classList.remove('hidden');$('gateTitle').textContent='GOLDEN USDT';$('connectText').textContent='Connection failed. Please try again.';$('retry').classList.remove('hidden');toast(e.message)}
 }
 async function refreshBalance(){
