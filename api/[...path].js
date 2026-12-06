@@ -74,7 +74,7 @@ async function handler(req,res) {
       const expectedPass=process.env.ADMIN_PASSWORD||'';
       if(!expectedUser || !expectedPass) return json(res,503,{error:'Admin login is not configured. Set ADMIN_USERNAME and ADMIN_PASSWORD in Vercel.'});
       if(!safeEqual(username,expectedUser) || !safeEqual(password,expectedPass)) return json(res,401,{error:'Incorrect username or password'});
-      const token=signSession({id:c.admin,admin:true,role:'admin'},c.secret);
+      const token=signSession({id:c.admin,admin:true,role:'admin'},c.secret,req.body?.remember===true?2592000:43200);
       return json(res,200,{token,ok:true});
     }
     const session=readSession(req,c);
