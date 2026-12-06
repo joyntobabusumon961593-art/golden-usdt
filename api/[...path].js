@@ -59,6 +59,23 @@ async function handler(req,res) {
     const c=config();
     const url=new URL(req.url,'https://local.invalid');
     const path=url.pathname.replace(/^\/api\/?/,'').split('/').filter(Boolean);
+    if(path[0]==='telegram' && path[1]==='webhook' && req.method==='POST') {
+      const secretHeader=req.headers['x-telegram-bot-api-secret-token']||'';
+      if(!process.env.TELEGRAM_WEBHOOK_SECRET || !safeEqual(secretHeader,process.env.TELEGRAM_WEBHOOK_SECRET)) return json(res,401,{error:'Unauthorized webhook'});
+      const update=req.body||{};
+      const message=update.message;
+      const chat=message?.chat;
+      const textMessage=String(message?.text||'');
+      if(chat?.type==='private' && /^\/start(?:\s|$)/.test(textMessage)) {
+        const payload=(textMessage.match(/^\/start(?:\s+([^\s]+))?/)||[])[1]||'';
+        const match=payload.match(/^ref_(\d{1,20})$/);
+        const appUrl='https://golden-usdt.vercel.app/'+(match?'?startapp='+encodeURIComponent('ref_'+match[1]):'');
+        const replyMarkup={inline_keyboard:[[{text:'🚀 Open GOLDEN USDT',web_app:{url:appUrl}}]]};
+        const welcome='Welcome to GOLDEN USDT! Tap the button below to open the app.';
+        await fetch('https://api.telegram.org/bot'+c.bot+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat.id,text:welcome,reply_markup:replyMarkup})});
+      }
+      return json(res,200,{ok:true});
+    }
     if(path[0]==='auth' && path[1]==='telegram' && req.method==='POST') {
       const user=validateInitData(req.body?.initData,c.bot);
       const launchParams=new URLSearchParams(req.body?.initData||'');
