@@ -172,7 +172,8 @@ async function handler(req,res) {
         const id=path[2], action=path[3];
         if(!/^\d+$/.test(id)) return json(res,400,{error:'Invalid request ID'});
         let result;
-        if(action==='approve' || action==='approve-deposit') {
+        if(action==='approve-withdrawal') { result=await rpc('golden_approve_withdrawal',{p_request_id:id}); }
+        else if(action==='approve' || action==='approve-deposit') {
           const check=await db('golden_deposit_requests?id=eq.'+id+'&select=id');
           if(check.data?.length) result=await rpc('golden_approve_deposit',{p_request_id:id,p_admin_id:session.id});
           else return json(res,400,{error:'Withdrawal approval is not supported as a separate step; mark it paid after sending funds.'});
