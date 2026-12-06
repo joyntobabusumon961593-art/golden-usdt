@@ -184,8 +184,7 @@ async function handler(req,res) {
           else result=await rpc('golden_reject_withdrawal',{p_request_id:id});
         } else if(action==='paid') {
           const txid=String(req.body?.txid||'').trim();
-          if(txid.length<10) return json(res,400,{error:'Provide the payout transaction ID'});
-          result=await rpc('golden_mark_paid',{p_request_id:id,p_txid:txid});
+          result=await rpc('golden_mark_paid',{p_request_id:id,p_txid:txid||null});
         } else return json(res,404,{error:'Unknown admin action'});
         return json(res,200,{ok:true,note:'Request updated',result:result.data});
       }
