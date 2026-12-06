@@ -15,6 +15,7 @@
 <button class="nav-btn" data-panel="settingsPanel"><span class="ico">⚙️</span>Deposit Settings</button>
 <button class="nav-btn" data-panel="reservePanel"><span class="ico">💰</span>Reward Reserve</button>
 <button class="nav-btn" data-panel="allTransactionsPanel"><span class="ico">🧾</span>Transaction History</button>
+<a class="nav-btn" href="/admin/developer/"><span class="ico">🛠️</span>Developer</a>
 </nav>
 <section class="panel active" id="overview"><div class="card"><h2>Admin Overview</h2><p class="muted">Choose a section above to manage each part separately.</p><div class="row"><button class="btn" onclick="openPanel('depositsPanel')">Review deposits</button><button class="btn dark" onclick="openPanel('withdrawalsPanel')">Review withdrawals</button></div></div></section>
 <section class="panel" id="reservePanel"><div class="card"><h2>Promotional Reward Reserve</h2><p class="muted">Fund this reserve separately before users claim daily plan rewards. Claims stop automatically if reserve is insufficient.</p><div class="stats"><div class="stat" id="reserveBalance">$0.00</div></div><label>Add reserve (USDT)</label><input id="reserveAmount" type="number" min="0.01" step="0.01" placeholder="Amount already secured"><label>Note</label><input id="reserveNote" placeholder="Optional funding reference"><button class="btn" id="fundReserve">Record reserve funding</button><p class="muted" id="reserveMsg"></p></div></section>
