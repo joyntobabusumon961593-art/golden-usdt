@@ -5,10 +5,10 @@
   function escPlan(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   window.loadPlans=async function(){
     var cards=document.getElementById('planCards'), mine=document.getElementById('myPlans');
-    if(!cards||!mine||typeof window.api!=='function')return;
+    if(!cards||!mine||typeof api!=='function')return;
     cards.innerHTML='<div class="card muted">Loading plans…</div>';
     try{
-      var data=await window.api('plans');
+      var data=await api('plans');
       var plans=Array.isArray(data.plans)?data.plans:[];
       var purchases=Array.isArray(data.purchases)?data.purchases:[];
       var reserve=document.getElementById('planReserve');
