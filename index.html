@@ -125,6 +125,26 @@
 #txList .history{min-width:0;max-width:100%;overflow:hidden;}
 #txList .history>.muted:last-child{display:block;max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word;white-space:normal;line-height:1.45;padding-right:2px;}
 #txList .row{min-width:0;flex-wrap:wrap;}
+
+/* Premium midnight-gold app background */
+html{min-height:100%;background:#070b13}
+body{
+ background-color:#070b13;
+ background-image:
+  radial-gradient(ellipse 85% 42% at 50% -8%,rgba(210,158,54,.19),transparent 72%),
+  radial-gradient(ellipse 55% 45% at -8% 38%,rgba(36,91,100,.13),transparent 75%),
+  radial-gradient(ellipse 55% 48% at 108% 72%,rgba(116,78,29,.12),transparent 75%),
+  linear-gradient(155deg,#0c1220 0%,#080d18 48%,#090d16 100%);
+ background-attachment:fixed;
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background-image:radial-gradient(rgba(239,198,93,.16) .7px,transparent .7px);
+ background-size:27px 27px;opacity:.13;
+ mask-image:linear-gradient(to bottom,black,transparent 88%);
+}
+@media(prefers-reduced-motion:reduce){body{background-attachment:scroll}}
+
 </style></head>
 <body><div class="toast" id="toast"></div><main class="app">
 <header class="top hidden" id="topHeader"><div class="brand"><div class="logo">G</div><div><h1>GOLDEN USDT</h1><p>REWARDS DASHBOARD</p></div></div></header>
