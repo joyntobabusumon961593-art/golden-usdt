@@ -14,7 +14,7 @@ module.exports=async function handler(req,res){
     const appUrl='https://golden-usdt.vercel.app';
     const payload={
       chat_id:chatId,
-      text:'স্বাগতম '+name+'! 👑\n\nGolden USDT Community-তে আপনাকে স্বাগতম। Mini App খুলে আপনার অ্যাকাউন্ট, Mining এবং Plans দেখতে নিচের বাটনে চাপ দিন।',
+      text:'Welcome, '+name+'! 👑\n\nWelcome to Golden USDT Community. Open the Mini App to view your account, mining status, and plans. Tap a button below to continue.',
       reply_markup:{
         inline_keyboard:[
           [{text:'🚀 Open Golden USDT',web_app:{url:appUrl}}],
