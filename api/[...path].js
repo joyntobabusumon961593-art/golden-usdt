@@ -91,6 +91,12 @@ async function handler(req,res) {
       const token=signSession({id:c.admin,admin:true,role:'admin'},c.secret,req.body?.remember===true?2592000:43200);
       return json(res,200,{token,ok:true});
     }
+    if(path[0]==='app-config' && req.method==='GET') {
+      const keys='maintenance_enabled,mining_enabled,withdrawals_enabled,plans_enabled,announcement,app_title';
+      const r=await db('golden_app_settings?setting_key=in.('+keys+')&select=setting_key,setting_value');
+      const map=Object.fromEntries((r.data||[]).map(x=>[x.setting_key,x.setting_value]));
+      return json(res,200,{maintenance_enabled:map.maintenance_enabled===true,mining_enabled:map.mining_enabled!==false,withdrawals_enabled:map.withdrawals_enabled!==false,plans_enabled:map.plans_enabled!==false,announcement:String(map.announcement||''),app_title:String(map.app_title||'GOLDEN USDT')});
+    }
     const session=readSession(req,c);
     const isAdmin=session.admin===true && (session.role==='admin' || session.id===c.admin);
     if(path[0]==='mining' && req.method==='GET') {
@@ -157,6 +163,23 @@ async function handler(req,res) {
     }
     if(path[0]==='admin') {
       if(!isAdmin) return json(res,403,{error:'Admin access required'});
+      if(path[1]==='developer' && req.method==='GET') {
+        const keys='maintenance_enabled,mining_enabled,withdrawals_enabled,plans_enabled,announcement,app_title';
+        const r=await db('golden_app_settings?setting_key=in.('+keys+')&select=setting_key,setting_value');
+        const map=Object.fromEntries((r.data||[]).map(x=>[x.setting_key,x.setting_value]));
+        return json(res,200,{settings:{maintenance_enabled:map.maintenance_enabled===true,mining_enabled:map.mining_enabled!==false,withdrawals_enabled:map.withdrawals_enabled!==false,plans_enabled:map.plans_enabled!==false,announcement:String(map.announcement||''),app_title:String(map.app_title||'GOLDEN USDT')}});
+      }
+      if(path[1]==='developer' && req.method==='POST') {
+        const b=req.body||{};
+        const boolKeys=['maintenance_enabled','mining_enabled','withdrawals_enabled','plans_enabled'];
+        const rows=[];
+        for(const key of boolKeys) if(typeof b[key]==='boolean') rows.push({setting_key:key,setting_value:b[key]});
+        if(typeof b.announcement==='string') rows.push({setting_key:'announcement',setting_value:b.announcement.slice(0,500)});
+        if(typeof b.app_title==='string' && b.app_title.trim()) rows.push({setting_key:'app_title',setting_value:b.app_title.trim().slice(0,40)});
+        if(!rows.length) return json(res,400,{error:'No valid settings provided'});
+        await db('golden_app_settings?on_conflict=setting_key',{method:'POST',body:JSON.stringify(rows),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+        return json(res,200,{ok:true});
+      }
       if(path[1]==='settings' && req.method==='GET') {
         const settings=await db('golden_app_settings?setting_key=in.(deposits_enabled,deposit_wallet)&select=setting_key,setting_value');
         const map=Object.fromEntries((settings.data||[]).map(x=>[x.setting_key,x.setting_value]));
