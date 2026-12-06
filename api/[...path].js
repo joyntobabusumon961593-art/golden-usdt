@@ -138,12 +138,29 @@ async function handler(req,res) {
         const count=h=>Number((h.get('content-range')||'*/0').split('/')[1]||0);
         return json(res,200,{users:count(u.headers),pending_requests:count(d.headers)+count(w.headers)});
       }
+      if(path[1]==='users' && req.method==='GET') {
+        const q=String(url.searchParams.get('q')||'').trim();
+        const filter=q ? '&or=(username.ilike.*'+encodeURIComponent(q)+'*,first_name.ilike.*'+encodeURIComponent(q)+'*,telegram_user_id.eq.'+encodeURIComponent(q)+')' : '';
+        const users=await db('golden_users?select=telegram_user_id,username,first_name,balance,referrals,created_at&order=created_at.desc&limit=200'+filter);
+        return json(res,200,{users:users.data||[]});
+      }
+      if(path[1]==='users' && path[2] && path[3]==='balance' && req.method==='POST') {
+        if(!/^\\d+$/.test(path[2])) return json(res,400,{error:'Invalid Telegram user ID'});
+        const amount=num(req.body?.amount), mode=String(req.body?.mode||'');
+        if(!(amount>0 && amount<=1000000) || !['add','deduct'].includes(mode)) return json(res,400,{error:'Enter a valid amount and action'});
+        const result=await rpc('golden_admin_adjust_balance',{p_user_id:path[2],p_amount:amount,p_mode:mode});
+        return json(res,200,{ok:true,balance:result.data});
+      }
       if(path[1]==='transactions' && req.method==='GET') {
+        const status=String(url.searchParams.get('status')||'pending');
+        const allowed=['pending','approved','rejected','paid','all'];
+        if(!allowed.includes(status)) return json(res,400,{error:'Invalid status filter'});
+        const filter=status==='all'?'':'status=eq.'+status+'&';
         const [d,w]=await Promise.all([
-          db('golden_deposit_requests?status=eq.pending&select=id,telegram_user_id,amount,txid,wallet_address,status,created_at&order=created_at.asc'),
-          db('golden_withdrawals?status=eq.pending&select=id,telegram_user_id,amount,wallet_address,txid,status,created_at&order=created_at.asc')
+          db('golden_deposit_requests?'+filter+'select=id,telegram_user_id,amount,txid,wallet_address,status,created_at&order=created_at.desc&limit=300'),
+          db('golden_withdrawals?'+filter+'select=id,telegram_user_id,amount,wallet_address,txid,status,created_at&order=created_at.desc&limit=300')
         ]);
-        return json(res,200,{transactions:[...(d.data||[]).map(x=>({...x,type:'deposit',telegram_id:x.telegram_user_id,txid:x.txid,wallet:x.wallet_address})),...(w.data||[]).map(x=>({...x,type:'withdrawal',telegram_id:x.telegram_user_id,wallet:x.wallet_address}))]});
+        return json(res,200,{transactions:[...(d.data||[]).map(x=>({...x,type:'deposit',telegram_id:x.telegram_user_id,txid:x.txid,wallet:x.wallet_address})),...(w.data||[]).map(x=>({...x,type:'withdrawal',telegram_id:x.telegram_user_id,wallet:x.wallet_address}))].sort((x,y)=>new Date(y.created_at)-new Date(x.created_at))});
       }
       if(path[1]==='transactions' && path[2] && req.method==='POST') {
         const id=path[2], action=path[3];
