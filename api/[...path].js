@@ -87,6 +87,11 @@ async function handler(req,res) {
       const result=await rpc('golden_request_withdrawal',{p_user_id:session.id,p_amount:amount,p_wallet:wallet});
       return json(res,200,{ok:true,result:result.data});
     }
+    if(path[0]==='deposit-info' && req.method==='GET') {
+      const settings=await db('golden_app_settings?setting_key=in.(deposits_enabled,deposit_wallet)&select=setting_key,setting_value');
+      const map=Object.fromEntries((settings.data||[]).map(x=>[x.setting_key,x.setting_value]));
+      return json(res,200,{enabled:map.deposits_enabled===true,wallet:map.deposit_wallet||null,network:'BEP20'});
+    }
     if(path[0]==='deposit' && req.method==='POST') {
       const settings=await db('golden_app_settings?setting_key=in.(deposits_enabled,deposit_wallet)&select=setting_key,setting_value');
       const map=Object.fromEntries((settings.data||[]).map(x=>[x.setting_key,x.setting_value]));
@@ -118,7 +123,11 @@ async function handler(req,res) {
         const id=path[2], action=path[3];
         if(!/^\d+$/.test(id)) return json(res,400,{error:'Invalid request ID'});
         let result;
-        if(action==='approve' || action==='approve-deposit') result=await rpc('golden_approve_deposit',{p_request_id:id,p_admin_id:session.id});
+        if(action==='approve' || action==='approve-deposit') {
+          const check=await db('golden_deposit_requests?id=eq.'+id+'&select=id');
+          if(check.data?.length) result=await rpc('golden_approve_deposit',{p_request_id:id,p_admin_id:session.id});
+          else return json(res,400,{error:'Withdrawal approval is not supported as a separate step; mark it paid after sending funds.'});
+        }
         else if(action==='reject') {
           const check=await db('golden_deposit_requests?id=eq.'+id+'&select=id');
           if(check.data?.length) result=await rpc('golden_reject_deposit',{p_request_id:id,p_admin_id:session.id});
