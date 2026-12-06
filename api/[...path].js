@@ -113,7 +113,7 @@ async function handler(req,res) {
       const map=Object.fromEntries((settings.data||[]).map(x=>[x.setting_key,x.setting_value]));
       if(map.deposits_enabled!==true || !map.deposit_wallet) return json(res,403,{error:'Deposits are not configured yet. Please contact admin.'});
       const amount=num(req.body?.amount), txid=String(req.body?.txid||'').trim();
-      if(!(amount>=1 && amount<=1000000) || txid.length<20 || txid.length>160) return json(res,400,{error:'Minimum deposit is 1 USDT. Enter a valid amount and transaction ID'});
+      if(!(amount>=1 && amount<=1000000) || !txid || txid.length>160) return json(res,400,{error:'Minimum deposit is 1 USDT. Enter an amount and transaction ID'});
       const result=await db('golden_deposit_requests',{method:'POST',body:JSON.stringify({telegram_user_id:session.id,amount,network:'BEP20',wallet_address:map.deposit_wallet,txid}),headers:{Prefer:'return=representation'}});
       return json(res,201,{ok:true,request:result.data?.[0]});
     }
