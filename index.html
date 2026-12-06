@@ -258,11 +258,15 @@ async function api(path,opts={}){const r=await fetch('/api/'+path,{method:opts.m
 function openCommunityChannel(event){
  event?.preventDefault();
  const url='https://t.me/Golden_Usdt_community';
+ const tg=window.Telegram?.WebApp;
  try{
-  if(window.Telegram?.WebApp?.openTelegramLink){window.Telegram.WebApp.openTelegramLink(url);return}
-  if(window.Telegram?.WebApp?.openLink){window.Telegram.WebApp.openLink(url);return}
+  if(tg && typeof tg.openTelegramLink==='function'){tg.openTelegramLink(url);return}
  }catch(e){}
- window.location.href=url;
+ try{
+  const opened=window.open(url,'_blank');
+  if(opened)return;
+ }catch(e){}
+ window.location.assign(url);
 }
 async function start(){
  const tg=window.Telegram?.WebApp;
