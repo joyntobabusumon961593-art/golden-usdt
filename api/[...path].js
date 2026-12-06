@@ -103,6 +103,26 @@ async function handler(req,res) {
       const row=Array.isArray(claimed.data)?claimed.data[0]:claimed.data;
       return json(res,200,{ok:true,claim:row});
     }
+    if(path[0]==='plans' && req.method==='GET') {
+      const [plans,purchases,reserve]=await Promise.all([
+        db('golden_plans?active=eq.true&select=id,title,price,daily_reward,duration_days&order=price.asc'),
+        db('golden_plan_purchases?telegram_user_id=eq.'+session.id+'&select=id,plan_id,purchase_price,daily_reward,duration_days,paid_days,purchased_at,next_payout_at,status&order=purchased_at.desc'),
+        db('golden_reward_reserve? id=eq.true&select=balance'.replace(' ',''))
+      ]);
+      return json(res,200,{plans:plans.data||[],purchases:purchases.data||[],reserve_balance:num(reserve.data?.[0]?.balance)});
+    }
+    if(path[0]==='plans' && path[1]==='buy' && req.method==='POST') {
+      const planId=String(req.body?.plan_id||'');
+      if(!['silver','gold','epic'].includes(planId)) return json(res,400,{error:'Invalid plan'});
+      const bought=await rpc('golden_plan_buy',{p_user_id:session.id,p_plan_id:planId});
+      return json(res,200,{ok:true,purchase:bought.data});
+    }
+    if(path[0]==='plans' && path[1]==='claim' && req.method==='POST') {
+      const id=Number(req.body?.purchase_id);
+      if(!Number.isSafeInteger(id)||id<=0) return json(res,400,{error:'Invalid plan purchase'});
+      const claimed=await rpc('golden_plan_claim',{p_user_id:session.id,p_purchase_id:id});
+      return json(res,200,{ok:true,claim:claimed.data});
+    }
     if(path[0]==='me' && req.method==='GET') {
       const u=await db('golden_users?telegram_user_id=eq.'+encodeURIComponent(session.id)+'&select=*');
       return json(res,200,{user:u.data?.[0]||null});
@@ -152,6 +172,19 @@ async function handler(req,res) {
           {setting_key:'deposits_enabled',setting_value:enabled}
         ]),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
         return json(res,200,{ok:true,deposit_wallet:wallet,deposits_enabled:enabled});
+      }
+      if(path[1]==='plans' && req.method==='GET') {
+        const [rsv,logs]=await Promise.all([
+          db('golden_reward_reserve?id=eq.true&select=balance'),
+          db('golden_reward_reserve_log?select=id,amount,action,note,admin_id,created_at&order=created_at.desc&limit=30')
+        ]);
+        return json(res,200,{reserve_balance:num(rsv.data?.[0]?.balance),logs:logs.data||[]});
+      }
+      if(path[1]==='plans' && path[2]==='fund' && req.method==='POST') {
+        const amount=num(req.body?.amount),note=String(req.body?.note||'').slice(0,200);
+        if(!(amount>0&&amount<=10000000)) return json(res,400,{error:'Enter a valid reserve amount'});
+        const result=await rpc('golden_admin_fund_reserve',{p_amount:amount,p_admin_id:session.id,p_note:note||'Admin reserve funding'});
+        return json(res,200,{ok:true,reserve_balance:num(result.data)});
       }
       if(path[1]==='summary' && req.method==='GET') {
         const [u,d,w]=await Promise.all([
