@@ -222,6 +222,10 @@ body:before{
 #maintenanceScreen .maintenance-icon{font-size:54px;margin-bottom:14px}
 #maintenanceScreen h1{color:#f0c65d;font-size:25px;margin:0 0 12px}
 #maintenanceScreen p{color:#b9c1d0;line-height:1.6;margin:0}
+
+/* USDT BEP20 token mark */
+.usdt-token-mark{display:inline-block;vertical-align:-.22em;width:1.18em;height:1.18em;margin:0 .22em 0 .08em;flex:0 0 auto}
+.usdt-token-mark svg{display:block;width:100%;height:100%}
 </style></head>
 <body><div id="maintenanceScreen"><div class="maintenance-card"><div class="maintenance-icon">🛠️</div><h1>Under Maintenance</h1><p>GOLDEN USDT is temporarily unavailable while we make improvements. Please try again later.</p></div></div><div class="toast" id="toast"></div><main class="app">
 <header class="top hidden" id="topHeader"><div class="brand"><div class="logo">G</div><div><h1>GOLDEN USDT</h1><p>REWARDS DASHBOARD</p></div></div></header>
@@ -377,5 +381,22 @@ async function copyWallet(){try{await navigator.clipboard.writeText($('depositWa
 async function submitDeposit(){const amount=Number($('depAmount').value),txid=$('depTxid').value.trim();if(!(amount>=1)||!txid){toast('Enter an amount and transaction ID');return}try{await api('deposit',{method:'POST',body:{amount,txid}});toast('Deposit request submitted for review');$('depAmount').value='';$('depTxid').value='';await loadTransactions()}catch(e){toast(e.message)}}
 async function submitWithdrawal(){const amount=Number($('wdAmount').value),wallet=$('wdWallet').value.trim();if(!(amount>=3)||!/^0x[a-fA-F0-9]{40}$/.test(wallet)){toast('Enter amount ≥ 3 and a valid BEP20 wallet');return}try{await api('withdraw',{method:'POST',body:{amount,wallet_address:wallet}});toast('Withdrawal request submitted');$('wdAmount').value='';$('wdWallet').value='';await loadTransactions()}catch(e){toast(e.message)}}
 start();
-</script></body></html>
+</script>
+<script>
+(function(){
+ const mark='<span class="usdt-token-mark" aria-label="USDT on BNB Smart Chain" title="USDT · BNB Smart Chain"><svg viewBox="0 0 32 32" role="img" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#26A17B"/><path fill="#fff" d="M8 8h16v3H8zm6.5 4h3v12h-3zM6.5 13.5c2.7 1 6.1 1.5 9.5 1.5s6.8-.5 9.5-1.5v3c-2.7 1-6.1 1.5-9.5 1.5s-6.8-.5-9.5-1.5z"/></svg></span>';
+ function decorate(root){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+   if(!n.nodeValue||!/(^|\\s)USDT(?=\\s|$|[.,·/])/i.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
+   const p=n.parentElement;if(!p||p.closest('script,style,textarea,input,.usdt-token-mark'))return NodeFilter.FILTER_REJECT;
+   return NodeFilter.FILTER_ACCEPT;
+  }});
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{const parts=n.nodeValue.split(/(USDT)/gi);if(parts.length<2)return;const f=document.createDocumentFragment();parts.forEach(part=>{if(/^USDT$/i.test(part)){const t=document.createElement('span');t.innerHTML=mark;f.appendChild(t.firstElementChild);f.appendChild(document.createTextNode(part))}else if(part)f.appendChild(document.createTextNode(part))});n.parentNode.replaceChild(f,n)});
+ }
+ decorate(document.body);
+ new MutationObserver(records=>records.forEach(rec=>rec.addedNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE){const p=node.parentElement;if(p&&!p.closest('script,style,textarea,input,.usdt-token-mark'))decorate(p)}else if(node.nodeType===Node.ELEMENT_NODE&&!node.matches('script,style,textarea,input,.usdt-token-mark'))decorate(node)}))).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body></html>
 <!-- production redeploy trigger -->
