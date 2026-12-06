@@ -108,6 +108,11 @@
 .home-my-plans #myPlans .plan-progress{height:4px;margin:7px 0}
 .home-my-plans #myPlans button{padding:7px 9px;font-size:10px;border-radius:9px;margin-top:5px}
 .home-my-plans #myPlans .muted{font-size:10px}
+
+/* Fix bottom navigation tap targets and prevent shifted/overlapping clicks */
+.nav{z-index:50;width:100%;left:50%;right:auto;transform:translateX(-50%);grid-template-columns:repeat(5,minmax(0,1fr));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));}
+.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-width:0;min-height:48px;margin:0;padding:6px 0;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.nav button span{pointer-events:none;line-height:18px}
 </style></head>
 <body><div class="toast" id="toast"></div><main class="app">
 <header class="top hidden" id="topHeader"><div class="brand"><div class="logo">G</div><div><h1>GOLDEN USDT</h1><p>REWARDS DASHBOARD</p></div></div></header>
