@@ -103,6 +103,22 @@ async function handler(req,res) {
     }
     if(path[0]==='admin') {
       if(!isAdmin) return json(res,403,{error:'Admin access required'});
+      if(path[1]==='settings' && req.method==='GET') {
+        const settings=await db('golden_app_settings?setting_key=in.(deposits_enabled,deposit_wallet)&select=setting_key,setting_value');
+        const map=Object.fromEntries((settings.data||[]).map(x=>[x.setting_key,x.setting_value]));
+        return json(res,200,{deposits_enabled:map.deposits_enabled===true,deposit_wallet:map.deposit_wallet||''});
+      }
+      if(path[1]==='settings' && req.method==='POST') {
+        const wallet=String(req.body?.deposit_wallet||'').trim();
+        const enabled=req.body?.deposits_enabled===true;
+        if(wallet && !/^0x[a-fA-F0-9]{40}$/.test(wallet)) return json(res,400,{error:'Enter a valid BEP20 wallet address'});
+        if(enabled && !wallet) return json(res,400,{error:'Set the deposit wallet before enabling deposits'});
+        await db('golden_app_settings?on_conflict=setting_key',{method:'POST',body:JSON.stringify([
+          {setting_key:'deposit_wallet',setting_value:wallet},
+          {setting_key:'deposits_enabled',setting_value:enabled}
+        ]),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+        return json(res,200,{ok:true,deposit_wallet:wallet,deposits_enabled:enabled});
+      }
       if(path[1]==='summary' && req.method==='GET') {
         const [u,d,w]=await Promise.all([
           db('golden_users?select=telegram_user_id',{headers:{Prefer:'count=exact'}}),
