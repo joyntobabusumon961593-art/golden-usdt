@@ -93,6 +93,16 @@ async function handler(req,res) {
     }
     const session=readSession(req,c);
     const isAdmin=session.admin===true && (session.role==='admin' || session.id===c.admin);
+    if(path[0]==='mining' && req.method==='GET') {
+      const state=await rpc('golden_mining_start',{p_user_id:session.id});
+      const row=Array.isArray(state.data)?state.data[0]:state.data;
+      return json(res,200,{mining:row||null});
+    }
+    if(path[0]==='mining' && path[1]==='claim' && req.method==='POST') {
+      const claimed=await rpc('golden_mining_claim',{p_user_id:session.id});
+      const row=Array.isArray(claimed.data)?claimed.data[0]:claimed.data;
+      return json(res,200,{ok:true,claim:row});
+    }
     if(path[0]==='me' && req.method==='GET') {
       const u=await db('golden_users?telegram_user_id=eq.'+encodeURIComponent(session.id)+'&select=*');
       return json(res,200,{user:u.data?.[0]||null});
