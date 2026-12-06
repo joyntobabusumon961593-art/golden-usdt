@@ -73,7 +73,7 @@ async function handler(req,res) {
         telegram_user_id:user.id,username:user.username||null,first_name:user.first_name||''
       }),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
       let referral=null;
-      const referralMatch=startParam.match(/^ref_(\\d{1,20})$/);
+      const referralMatch=startParam.match(/^ref_(\d{1,20})$/);
       if(referralMatch){
         try{const registered=await rpc('golden_register_referral',{p_user_id:user.id,p_referrer_id:referralMatch[1]});referral=registered.data;}
         catch(e){console.error('Referral registration failed:',e.message);}
