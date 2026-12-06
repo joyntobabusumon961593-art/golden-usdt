@@ -75,13 +75,12 @@ async function handler(req,res) {
       }
       const membershipVerified=!!(memberResponse?.ok && memberData.ok);
       if(!membershipVerified){
-        // Do not block referral launches when Telegram cannot validate a participant ID.
-        console.error('Telegram getChatMember failed; allowing app access:',memberResponse?.status,memberData.description||'Unknown Telegram API error');
-      }else{
-        const member=memberData.result||{};
-        const joined=['creator','administrator','member'].includes(member.status) || (member.status==='restricted' && member.is_member===true);
-        if(!joined) return json(res,403,{membership_required:true,channel_url:'https://t.me/Golden_Usdt_community',error:'Please join our Telegram community channel first, then tap Verify Membership.'});
+        console.error('Telegram getChatMember failed:',memberResponse?.status,memberData.description||'Unknown Telegram API error');
+        return json(res,403,{membership_required:true,channel_url:'https://t.me/Golden_Usdt_community',error:'Membership could not be verified. Please join the official channel, then tap Verify Membership again.'});
       }
+      const member=memberData.result||{};
+      const joined=['creator','administrator','member'].includes(member.status) || (member.status==='restricted' && member.is_member===true);
+      if(!joined) return json(res,403,{membership_required:true,channel_url:'https://t.me/Golden_Usdt_community',error:'Please join our Telegram community channel first, then tap Verify Membership.'});
       await db('golden_users?on_conflict=telegram_user_id',{method:'POST',body:JSON.stringify({
         telegram_user_id:user.id,username:user.username||null,first_name:user.first_name||''
       }),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
