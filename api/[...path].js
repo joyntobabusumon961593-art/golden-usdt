@@ -99,6 +99,22 @@ async function handler(req,res) {
     }
     const session=readSession(req,c);
     const isAdmin=session.admin===true && (session.role==='admin' || session.id===c.admin);
+    if(!isAdmin && path[0]!=='app-config') {
+      const m=await db('golden_app_settings?setting_key=eq.maintenance_enabled&select=setting_value');
+      if(m.data?.[0]?.setting_value===true) return json(res,503,{error:'The app is temporarily under maintenance. Please try again later.'});
+    }
+    if(path[0]==='mining' && (req.method==='GET'||(path[1]==='claim'&&req.method==='POST'))) {
+      const f=await db('golden_app_settings?setting_key=eq.mining_enabled&select=setting_value');
+      if(f.data?.[0]?.setting_value===false) return json(res,403,{error:'Mining is temporarily disabled.'});
+    }
+    if(path[0]==='plans' && (req.method==='GET'||req.method==='POST')) {
+      const f=await db('golden_app_settings?setting_key=eq.plans_enabled&select=setting_value');
+      if(f.data?.[0]?.setting_value===false) return json(res,403,{error:'Plans are temporarily disabled.'});
+    }
+    if(path[0]==='withdraw' && req.method==='POST') {
+      const f=await db('golden_app_settings?setting_key=eq.withdrawals_enabled&select=setting_value');
+      if(f.data?.[0]?.setting_value===false) return json(res,403,{error:'Withdrawals are temporarily disabled.'});
+    }
     if(path[0]==='mining' && req.method==='GET') {
       const state=await rpc('golden_mining_start',{p_user_id:session.id});
       const row=Array.isArray(state.data)?state.data[0]:state.data;
