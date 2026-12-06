@@ -173,7 +173,7 @@ async function loadApp(){
  $('connect').classList.add('hidden');$('topHeader').classList.remove('hidden');$('appContent').classList.remove('hidden');$('nav').classList.remove('hidden');
  $('balance').textContent=Number(me.balance||0).toFixed(3);$('welcome').textContent='Welcome, '+(me.first_name||'User');
  $('profileName').textContent=me.first_name||'—';$('profileId').textContent=me.telegram_user_id;$('profileUsername').textContent=me.username?'@'+me.username:'Not set';
- if(window.Telegram?.WebApp?.initDataUnsafe?.user?.id){const id=window.Telegram.WebApp.initDataUnsafe.user.id;$('inviteText').textContent='Your Telegram ID: '+id+' — referral links are not active yet.'}
+ const telegramId=me.telegram_user_id||window.Telegram?.WebApp?.initDataUnsafe?.user?.id;if(telegramId){$('refLink').value='https://t.me/Golden_Usdt_bot?startapp=ref_'+telegramId;$('refCount').textContent=Number(me.referrals||0);$('refEarn').textContent='$0.000 USDT';$('inviteText').textContent='Share this link with new users. Signup bonus and withdrawal commission are credited automatically when eligible.'}else{$('refLink').value='Referral link unavailable';}
  await Promise.all([loadDepositInfo(),loadTransactions(),loadMarket()]);
 }
 async function loadDepositInfo(){try{depositInfo=await api('deposit-info');if(depositInfo.enabled&&depositInfo.wallet){$('depositWallet').value=depositInfo.wallet;$('depositForm').classList.remove('hidden');$('depositState').textContent='Send USDT only to this verified BEP20 address.'}else{$('depositState').textContent='Deposits are temporarily unavailable. Admin has not configured the official wallet.'}}catch(e){$('depositState').textContent=e.message}}
