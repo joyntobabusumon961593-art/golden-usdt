@@ -79,7 +79,7 @@ async function handler(req,res) {
         const match=payload.match(/^ref_(\d{1,20})$/);
         const appUrl='https://golden-usdt.vercel.app/'+(match?'?startapp='+encodeURIComponent('ref_'+match[1]):'');
         const replyMarkup={inline_keyboard:[[{text:'🚀 Open GOLDEN USDT',web_app:{url:appUrl}}]]};
-        const welcome='Welcome to GOLDEN USDT! Tap the button below to open the app.';
+        const welcome='Welcome to GOLDEN USDT! Tap below to continue.';
         await fetch('https://api.telegram.org/bot'+c.bot+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat.id,text:welcome,reply_markup:replyMarkup})});
       }
       return json(res,200,{ok:true});
