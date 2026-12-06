@@ -3,12 +3,13 @@
   'use strict';
   function money(v){return Number(v||0).toFixed(2);}
   function escPlan(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var plansCache=null, plansPromise=null;
   window.loadPlans=async function(){
     var cards=document.getElementById('planCards'), mine=document.getElementById('myPlans');
     if(!cards||!mine||typeof api!=='function')return;
-    cards.innerHTML='<div class="card muted">Loading plans…</div>';
+    if(!plansCache)cards.innerHTML='<div class="card muted">Loading plans…</div>';
     try{
-      var data=await api('plans');
+      var data=plansCache||await (plansPromise||(plansPromise=api('plans').then(function(d){plansCache=d;return d;}).finally(function(){plansPromise=null;})));
       var plans=Array.isArray(data.plans)?data.plans:[];
       var purchases=Array.isArray(data.purchases)?data.purchases:[];
       var reserve=document.getElementById('planReserve');
@@ -39,6 +40,8 @@
       var account=await api('me');
       if(account&&account.user){var balance=document.getElementById('balance');if(balance)balance.textContent=Number(account.user.balance||0).toFixed(3);}
       if(typeof window.toast==='function')window.toast(title+' plan purchased successfully');
+      plansCache=null;
+      plansCache=null;
       await window.loadPlans();
     }catch(err){if(typeof window.toast==='function')window.toast(err&&err.message||'Plan purchase failed');}
   };
