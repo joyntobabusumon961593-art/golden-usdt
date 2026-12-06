@@ -67,8 +67,18 @@ async function handler(req,res) {
       const token=signSession({id:String(user.id),username:user.username||null,first_name:user.first_name||'',admin:String(user.id)===c.admin},c.secret);
       return json(res,200,{token,user:{id:user.id,username:user.username||null,first_name:user.first_name||''},is_admin:String(user.id)===c.admin});
     }
+    if(path[0]==='admin' && path[1]==='login' && req.method==='POST') {
+      const username=String(req.body?.username||'');
+      const password=String(req.body?.password||'');
+      const expectedUser=process.env.ADMIN_USERNAME||'';
+      const expectedPass=process.env.ADMIN_PASSWORD||'';
+      if(!expectedUser || !expectedPass) return json(res,503,{error:'Admin login is not configured. Set ADMIN_USERNAME and ADMIN_PASSWORD in Vercel.'});
+      if(!safeEqual(username,expectedUser) || !safeEqual(password,expectedPass)) return json(res,401,{error:'Incorrect username or password'});
+      const token=signSession({id:c.admin,admin:true,role:'admin'},c.secret);
+      return json(res,200,{token,ok:true});
+    }
     const session=readSession(req,c);
-    const isAdmin=session.id===c.admin && session.admin===true;
+    const isAdmin=session.admin===true && (session.role==='admin' || session.id===c.admin);
     if(path[0]==='me' && req.method==='GET') {
       const u=await db('golden_users?telegram_user_id=eq.'+encodeURIComponent(session.id)+'&select=*');
       return json(res,200,{user:u.data?.[0]||null});
