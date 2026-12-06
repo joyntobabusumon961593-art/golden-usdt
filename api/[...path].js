@@ -1,0 +1,141 @@
+const crypto = require('crypto');
+
+const json = (res, status, body) => res.status(status).setHeader('Content-Type','application/json').json(body);
+const b64 = (v) => Buffer.from(v).toString('base64url');
+const safeEqual = (a,b) => {
+  const x=Buffer.from(String(a)); const y=Buffer.from(String(b));
+  return x.length===y.length && crypto.timingSafeEqual(x,y);
+};
+function config() {
+  const {SUPABASE_URL, SUPABASE_SECRET_KEY, TELEGRAM_BOT_TOKEN, SESSION_SECRET, TELEGRAM_ADMIN_ID}=process.env;
+  if(!SUPABASE_URL || !SUPABASE_SECRET_KEY || !TELEGRAM_BOT_TOKEN || !SESSION_SECRET || !TELEGRAM_ADMIN_ID) throw new Error('Server configuration incomplete');
+  return {url:SUPABASE_URL.replace(/\/$/,''), key:SUPABASE_SECRET_KEY, bot:TELEGRAM_BOT_TOKEN, secret:SESSION_SECRET, admin:String(TELEGRAM_ADMIN_ID)};
+}
+async function db(path, options={}) {
+  const c=config();
+  const r=await fetch(c.url+'/rest/v1/'+path,{...options,headers:{
+    apikey:c.key, Authorization:'Bearer '+c.key, 'Content-Type':'application/json',
+    ...(options.headers||{})
+  }});
+  const text=await r.text(); let data=null; try{data=text?JSON.parse(text):null}catch{}
+  if(!r.ok) throw new Error(data?.message||data?.hint||'Database request failed');
+  return {data,headers:r.headers};
+}
+function validateInitData(initData, botToken) {
+  if(typeof initData!=='string' || initData.length>8192) throw new Error('Telegram login data missing');
+  const p=new URLSearchParams(initData); const hash=p.get('hash'); if(!hash) throw new Error('Invalid Telegram login data');
+  p.delete('hash');
+  const pairs=[...p.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+'='+v);
+  const secretKey=crypto.createHmac('sha256','WebAppData').update(botToken).digest();
+  const expected=crypto.createHmac('sha256',secretKey).update(pairs.join('\n')).digest('hex');
+  if(!safeEqual(hash,expected)) throw new Error('Telegram signature verification failed');
+  const authDate=Number(p.get('auth_date'));
+  if(!Number.isFinite(authDate) || Math.abs(Date.now()/1000-authDate)>86400) throw new Error('Telegram login expired');
+  const user=JSON.parse(p.get('user')||'null');
+  if(!user || !/^\d+$/.test(String(user.id))) throw new Error('Telegram user missing');
+  return user;
+}
+function signSession(payload, secret) {
+  const body=b64(JSON.stringify({...payload,exp:Math.floor(Date.now()/1000)+43200}));
+  const sig=crypto.createHmac('sha256',secret).update(body).digest('base64url');
+  return body+'.'+sig;
+}
+function readSession(req, c) {
+  const h=req.headers.authorization||''; const token=h.startsWith('Bearer ')?h.slice(7):'';
+  const [body,sig]=token.split('.'); if(!body||!sig) throw new Error('Please log in again');
+  const expected=crypto.createHmac('sha256',c.secret).update(body).digest('base64url');
+  if(!safeEqual(sig,expected)) throw new Error('Invalid session');
+  const p=JSON.parse(Buffer.from(body,'base64url').toString());
+  if(p.exp<Math.floor(Date.now()/1000)) throw new Error('Session expired');
+  return p;
+}
+const num=(v)=>Number.isFinite(Number(v))?Number(v):0;
+async function rpc(name,args) {
+  return db('rpc/'+name,{method:'POST',body:JSON.stringify(args),headers:{Prefer:'return=representation'}});
+}
+async function handler(req,res) {
+  if(req.method==='OPTIONS') return res.status(204).end();
+  try {
+    const c=config();
+    const url=new URL(req.url,'https://local.invalid');
+    const path=url.pathname.replace(/^\/api\/?/,'').split('/').filter(Boolean);
+    if(path[0]==='auth' && path[1]==='telegram' && req.method==='POST') {
+      const user=validateInitData(req.body?.initData,c.bot);
+      await db('golden_users?on_conflict=telegram_user_id',{method:'POST',body:JSON.stringify({
+        telegram_user_id:user.id,username:user.username||null,first_name:user.first_name||''
+      }),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+      const token=signSession({id:String(user.id),username:user.username||null,first_name:user.first_name||'',admin:String(user.id)===c.admin},c.secret);
+      return json(res,200,{token,user:{id:user.id,username:user.username||null,first_name:user.first_name||''},is_admin:String(user.id)===c.admin});
+    }
+    const session=readSession(req,c);
+    const isAdmin=session.id===c.admin && session.admin===true;
+    if(path[0]==='me' && req.method==='GET') {
+      const u=await db('golden_users?telegram_user_id=eq.'+encodeURIComponent(session.id)+'&select=*');
+      return json(res,200,{user:u.data?.[0]||null});
+    }
+    if(path[0]==='transactions' && req.method==='GET') {
+      const [d,w]=await Promise.all([
+        db('golden_deposit_requests?telegram_user_id=eq.'+session.id+'&select=id,amount,txid,status,created_at&order=created_at.desc&limit=50'),
+        db('golden_withdrawals?telegram_user_id=eq.'+session.id+'&select=id,amount,wallet_address,status,txid,created_at&order=created_at.desc&limit=50')
+      ]);
+      const transactions=[...(d.data||[]).map(x=>({...x,type:'deposit'})),...(w.data||[]).map(x=>({...x,type:'withdrawal'}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+      return json(res,200,{transactions});
+    }
+    if(path[0]==='withdraw' && req.method==='POST') {
+      const amount=num(req.body?.amount), wallet=String(req.body?.wallet_address||'').trim();
+      if(!(amount>=3 && amount<=1000000) || !/^0x[a-fA-F0-9]{40}$/.test(wallet)) return json(res,400,{error:'Enter a valid amount (minimum 3 USDT) and BEP20 wallet'});
+      const result=await rpc('golden_request_withdrawal',{p_user_id:session.id,p_amount:amount,p_wallet:wallet});
+      return json(res,200,{ok:true,result:result.data});
+    }
+    if(path[0]==='deposit' && req.method==='POST') {
+      const settings=await db('golden_app_settings?setting_key=in.(deposits_enabled,deposit_wallet)&select=setting_key,setting_value');
+      const map=Object.fromEntries((settings.data||[]).map(x=>[x.setting_key,x.setting_value]));
+      if(map.deposits_enabled!==true || !map.deposit_wallet) return json(res,403,{error:'Deposits are not configured yet. Please contact admin.'});
+      const amount=num(req.body?.amount), txid=String(req.body?.txid||'').trim();
+      if(!(amount>0 && amount<=1000000) || txid.length<20 || txid.length>160) return json(res,400,{error:'Enter a valid amount and transaction ID'});
+      const result=await db('golden_deposit_requests',{method:'POST',body:JSON.stringify({telegram_user_id:session.id,amount,network:'BEP20',wallet_address:map.deposit_wallet,txid}),headers:{Prefer:'return=representation'}});
+      return json(res,201,{ok:true,request:result.data?.[0]});
+    }
+    if(path[0]==='admin') {
+      if(!isAdmin) return json(res,403,{error:'Admin access required'});
+      if(path[1]==='summary' && req.method==='GET') {
+        const [u,d,w]=await Promise.all([
+          db('golden_users?select=telegram_user_id',{headers:{Prefer:'count=exact'}}),
+          db('golden_deposit_requests?status=eq.pending&select=id',{headers:{Prefer:'count=exact'}}),
+          db('golden_withdrawals?status=eq.pending&select=id',{headers:{Prefer:'count=exact'}})
+        ]);
+        const count=h=>Number((h.get('content-range')||'*/0').split('/')[1]||0);
+        return json(res,200,{users:count(u.headers),pending_requests:count(d.headers)+count(w.headers)});
+      }
+      if(path[1]==='transactions' && req.method==='GET') {
+        const [d,w]=await Promise.all([
+          db('golden_deposit_requests?status=eq.pending&select=id,telegram_user_id,amount,txid,wallet_address,status,created_at&order=created_at.asc'),
+          db('golden_withdrawals?status=eq.pending&select=id,telegram_user_id,amount,wallet_address,txid,status,created_at&order=created_at.asc')
+        ]);
+        return json(res,200,{transactions:[...(d.data||[]).map(x=>({...x,type:'deposit',telegram_id:x.telegram_user_id,txid:x.txid,wallet:x.wallet_address})),...(w.data||[]).map(x=>({...x,type:'withdrawal',telegram_id:x.telegram_user_id,wallet:x.wallet_address}))]});
+      }
+      if(path[1]==='transactions' && path[2] && req.method==='POST') {
+        const id=path[2], action=path[3];
+        if(!/^\d+$/.test(id)) return json(res,400,{error:'Invalid request ID'});
+        let result;
+        if(action==='approve' || action==='approve-deposit') result=await rpc('golden_approve_deposit',{p_request_id:id,p_admin_id:session.id});
+        else if(action==='reject') {
+          const check=await db('golden_deposit_requests?id=eq.'+id+'&select=id');
+          if(check.data?.length) result=await rpc('golden_reject_deposit',{p_request_id:id,p_admin_id:session.id});
+          else result=await rpc('golden_reject_withdrawal',{p_request_id:id});
+        } else if(action==='paid') {
+          const txid=String(req.body?.txid||'').trim();
+          if(txid.length<10) return json(res,400,{error:'Provide the payout transaction ID'});
+          result=await rpc('golden_mark_paid',{p_request_id:id,p_txid:txid});
+        } else return json(res,404,{error:'Unknown admin action'});
+        return json(res,200,{ok:true,note:'Request updated',result:result.data});
+      }
+    }
+    return json(res,404,{error:'API route not found'});
+  } catch(e) {
+    const message=e.message||'Unexpected server error';
+    const status=/login|session|signature|Telegram/i.test(message)?401:500;
+    return json(res,status,{error:message});
+  }
+}
+module.exports=handler;
