@@ -378,3 +378,4 @@ async function submitDeposit(){const amount=Number($('depAmount').value),txid=$(
 async function submitWithdrawal(){const amount=Number($('wdAmount').value),wallet=$('wdWallet').value.trim();if(!(amount>=3)||!/^0x[a-fA-F0-9]{40}$/.test(wallet)){toast('Enter amount ≥ 3 and a valid BEP20 wallet');return}try{await api('withdraw',{method:'POST',body:{amount,wallet_address:wallet}});toast('Withdrawal request submitted');$('wdAmount').value='';$('wdWallet').value='';await loadTransactions()}catch(e){toast(e.message)}}
 start();
 </script></body></html>
+<!-- production redeploy trigger -->
