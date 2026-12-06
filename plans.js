@@ -35,8 +35,8 @@
   window.buyPlan=async function(id,title,price){
     if(!window.confirm('Buy '+title+' plan for $'+money(price)+' USDT?'))return;
     try{
-      await window.api('plans/buy',{method:'POST',body:{plan_id:id}});
-      var account=await window.api('me');
+      await api('plans/buy',{method:'POST',body:{plan_id:id}});
+      var account=await api('me');
       if(account&&account.user){var balance=document.getElementById('balance');if(balance)balance.textContent=Number(account.user.balance||0).toFixed(3);}
       if(typeof window.toast==='function')window.toast(title+' plan purchased successfully');
       await window.loadPlans();
@@ -44,8 +44,8 @@
   };
   window.claimPlan=async function(id){
     try{
-      await window.api('plans/claim',{method:'POST',body:{purchase_id:id}});
-      var account=await window.api('me');
+      await api('plans/claim',{method:'POST',body:{purchase_id:id}});
+      var account=await api('me');
       if(account&&account.user){var balance=document.getElementById('balance');if(balance)balance.textContent=Number(account.user.balance||0).toFixed(3);}
       if(typeof window.toast==='function')window.toast('Daily reward claimed');
       await window.loadPlans();
