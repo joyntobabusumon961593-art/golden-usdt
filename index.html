@@ -60,12 +60,31 @@
 .market-loading{grid-column:1/-1;padding:18px;text-align:center;color:var(--muted);font-size:12px;border:1px solid #30394a;border-radius:15px;background:#151b28}
 .market-updated{font-size:10px;color:#758197;text-align:right;margin:8px 3px 0}
 @media(min-width:430px){.market-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.market-item{cursor:pointer;transition:border-color .15s,transform .15s}
+.market-item:active{transform:scale(.98);border-color:var(--gold)}
+.market-detail{display:none;margin:8px 0 20px}.market-detail.active{display:block}
+.market-back{border:0;background:transparent;color:var(--gold);font-weight:750;padding:8px 0 15px;font-size:14px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.chart-price{font-size:25px;font-weight:850;margin-top:5px}
+.chart-change{font-size:12px;margin-top:4px}
+.chart-frame{height:300px;width:100%;border:1px solid #30394a;border-radius:16px;overflow:hidden;background:#111824}
+.chart-times{display:flex;gap:7px;overflow-x:auto;margin:13px 0}
+.chart-times button{flex:1;min-width:43px;border:1px solid #384153;border-radius:9px;background:#1b2231;color:#aeb8ca;padding:9px 6px;font-size:11px;font-weight:750}
+.chart-times button.active{background:#4a3b1b;border-color:#d8ad4d;color:#ffe39a}
+.chart-note{font-size:11px;color:var(--muted);margin:8px 2px}
 </style></head>
 <body><div class="toast" id="toast"></div><main class="app">
 <header class="top hidden" id="topHeader"><div class="brand"><div class="logo">G</div><div><h1>GOLDEN USDT</h1><p>REWARDS DASHBOARD</p></div></div></header>
 <section id="connect" class="splash"><div class="brand-animation" aria-hidden="true"><div class="brand-aura"></div><div class="brand-stars"><i></i><i></i><i></i><i></i><i></i></div><div class="brand-word"><span>GOLDEN</span><strong>USDT</strong></div><div class="brand-line"></div><div class="brand-caption">DIGITAL GOLD EXPERIENCE</div></div><h2 id="gateTitle" class="hidden">JOIN OUR TELEGRAM COMMUNITY</h2><p class="muted hidden" id="connectText"></p><div id="joinActions" class="hidden"><a class="btn gold wide" id="joinChannel" href="https://t.me/Golden_Usdt_community" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">JOIN TELEGRAM CHANNEL</a><button class="btn wide" id="verifyJoin" onclick="start()">VERIFY MEMBERSHIP</button><p class="muted">Join the community channel first. After joining, tap Verify Membership to unlock the Mini App.</p></div><button class="btn gold wide hidden" id="retry" onclick="start()">Try Again</button></section>
 <div id="appContent" class="hidden">
-<section class="page active" id="home"><div class="balance"><div class="balance-label">AVAILABLE BALANCE</div><div class="amount"><span id="balance">0.000</span> <small>USDT</small></div><p class="sub" id="welcome">Your account balance</p><div class="actions"><button class="btn gold" onclick="show('deposit')">Deposit</button><button class="btn" onclick="show('withdraw')">Withdraw</button></div></div><section class="market-section"><div class="market-heading"><div><b>Crypto Market</b><small>Live prices · USD</small></div><span class="market-live"><i></i> LIVE</span></div><div id="marketList" class="market-list"><div class="market-loading">Loading live market prices…</div></div><p class="market-updated" id="marketUpdated">Prices powered by CoinGecko</p></section></section>
+<section class="page active" id="home"><div class="balance"><div class="balance-label">AVAILABLE BALANCE</div><div class="amount"><span id="balance">0.000</span> <small>USDT</small></div><p class="sub" id="welcome">Your account balance</p><div class="actions"><button class="btn gold" onclick="show('deposit')">Deposit</button><button class="btn" onclick="show('withdraw')">Withdraw</button></div></div><section class="market-section" id="marketHome"><div class="market-heading"><div><b>Crypto Market</b><small>Live prices · USD</small></div><span class="market-live"><i></i> LIVE</span></div><div id="marketList" class="market-list"><div class="market-loading">Loading live market prices…</div></div><p class="market-updated" id="marketUpdated">Prices powered by CoinGecko</p></section></section><section class="market-detail" id="marketDetail">
+<button class="market-back" onclick="closeMarket()">← Back to markets</button>
+<div class="chart-head"><div><b id="chartName">BTC</b><div class="muted" id="chartPair">BTC/USDT</div><div class="chart-price" id="chartPrice">Loading…</div><div class="chart-change" id="chartChange"></div></div><span class="market-live"><i></i> LIVE</span></div>
+<div class="chart-times" id="chartTimes">
+<button data-interval="1m" onclick="changeInterval('1m')">1m</button><button data-interval="5m" onclick="changeInterval('5m')">5m</button><button data-interval="15m" onclick="changeInterval('15m')">15m</button><button data-interval="1h" class="active" onclick="changeInterval('1h')">1H</button><button data-interval="4h" onclick="changeInterval('4h')">4H</button><button data-interval="1d" onclick="changeInterval('1d')">1D</button><button data-interval="1w" onclick="changeInterval('1w')">1W</button>
+</div><div id="candleChart" class="chart-frame"></div><p class="chart-note">Candlestick data · Public market feed. Trading is not enabled.</p>
+</section>
 <section class="page" id="deposit"><h2 class="page-title">Deposit USDT</h2><p class="page-desc">BNB Smart Chain (BEP20)</p><div class="card"><p class="muted" id="depositState">Checking deposit settings…</p><div id="depositForm" class="hidden"><label class="field">Official deposit wallet</label><input id="depositWallet" readonly><button class="btn wide" onclick="copyWallet()">Copy wallet address</button><label class="field">Amount (USDT)</label><input id="depAmount" type="number" min="0.01" step="0.01" placeholder="Enter amount"><label class="field">Transaction ID (TXID)</label><input id="depTxid" placeholder="Paste blockchain transaction hash"><button class="btn gold wide" onclick="submitDeposit()">Submit deposit request</button></div></div><div class="notice">Send only USDT on BEP20. Your balance is credited only after admin verification. Never submit a transaction from another network.</div></section>
 <section class="page" id="withdraw"><h2 class="page-title">Withdraw USDT</h2><p class="page-desc">Payout network: BNB Smart Chain (BEP20)</p><div class="card"><label class="field">Amount (minimum 3 USDT)</label><input id="wdAmount" type="number" min="3" step="0.01" placeholder="Enter amount"><label class="field">Your BEP20 wallet address</label><input id="wdWallet" placeholder="0x…"><button class="btn gold wide" onclick="submitWithdrawal()">Submit withdrawal request</button><p class="muted">Admin manually reviews requests and sends approved payouts.</p></div></section>
 <section class="page" id="transactions"><h2 class="page-title">Transactions</h2><p class="page-desc">Your deposit and withdrawal activity.</p><div class="card" id="txList"><div class="empty">Loading transactions…</div></div></section>
@@ -77,26 +96,62 @@
 <script>
 const $=id=>document.getElementById(id);
 let token=localStorage.getItem('golden_session')||'',me=null,depositInfo=null,isAdmin=false;
+let activeMarket=null,activeInterval='1h',candleChart=null,chartResizeObserver=null;
+async function ensureChartLibrary(){
+ if(window.LightweightCharts)return;
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js';s.onload=resolve;s.onerror=()=>reject(new Error('Chart library could not load'));document.head.appendChild(s)});
+}
 async function loadMarket(){
  const box=$('marketList');
  try{
-  const ids='bitcoin,ethereum,binancecoin,solana,the-open-network';
+  const ids='bitcoin,ethereum,binancecoin,solana,the-open-network,usd-coin';
   const res=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+ids+'&price_change_percentage=24h');
   if(!res.ok)throw new Error('Market data unavailable');
   const coins=await res.json();
-  const order=[['bitcoin','BTC','₿','btc'],['ethereum','ETH','◆','eth'],['binancecoin','BNB','B','bnb'],['solana','SOL','S','sol'],['the-open-network','TON','T','ton']];
+  const order=[['bitcoin','BTC','₿','btc'],['ethereum','ETH','◆','eth'],['binancecoin','BNB','B','bnb'],['solana','SOL','S','sol'],['the-open-network','TON','T','ton'],['usd-coin','USDC','$','usdc']];
   const byId=Object.fromEntries(coins.map(x=>[x.id,x]));
   box.innerHTML=order.map(([id,symbol,mark,cls])=>{
    const x=byId[id];if(!x)return '';
    const price=Number(x.current_price);
-   const formatted=price>=1000?price.toLocaleString('en-US',{maximumFractionDigits:2}):price>=1?price.toLocaleString('en-US',{maximumFractionDigits:3}):price.toLocaleString('en-US',{maximumSignificantDigits:5});
+   const formatted=price>=1000?price.toLocaleString('en-US',{maximumFractionDigits:2}):price>=1?price.toLocaleString('en-US',{maximumFractionDigits:4}):price.toLocaleString('en-US',{maximumSignificantDigits:5});
    const change=Number(x.price_change_percentage_24h||0);
-   return '<article class="market-item"><div class="coin-icon '+cls+'">'+mark+'</div><div class="coin-info"><div class="coin-top"><span class="coin-name">'+symbol+'</span><span class="coin-symbol">'+symbol+'/USD</span></div><div class="coin-price">$'+formatted+'</div></div><div class="coin-change '+(change>=0?'up':'down')+'">'+(change>=0?'+':'')+change.toFixed(2)+'%</div></article>';
+   return '<article class="market-item" role="button" tabindex="0" onclick="openMarket(\''+symbol+'\',\''+symbol+'\',\''+symbol+'USDT\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')openMarket(\''+symbol+'\',\''+symbol+'\',\''+symbol+'USDT\')"><div class="coin-icon '+cls+'">'+mark+'</div><div class="coin-info"><div class="coin-top"><span class="coin-name">'+symbol+'</span><span class="coin-symbol">'+symbol+'/USD</span></div><div class="coin-price">$'+formatted+'</div></div><div class="coin-change '+(change>=0?'up':'down')+'">'+(change>=0?'+':'')+change.toFixed(2)+'%</div></article>';
   }).join('')||'<div class="market-loading">Market prices are temporarily unavailable.</div>';
-  box.dataset.loaded='1';
-  $('marketUpdated').textContent='24h change · Updated '+new Date().toLocaleTimeString();
+  box.dataset.loaded='1';$('marketUpdated').textContent='24h change · Updated '+new Date().toLocaleTimeString();
  }catch(e){if(!box.dataset.loaded)box.innerHTML='<div class="market-loading">Live prices temporarily unavailable. Please refresh.</div>'}
 }
+async function openMarket(name,symbol,pair){
+ activeMarket={name,symbol,pair};activeInterval='1h';$('marketHome').style.display='none';$('marketDetail').classList.add('active');
+ $('chartName').textContent=name;$('chartPair').textContent=pair;$('chartPrice').textContent='Loading…';$('chartChange').textContent='';
+ document.querySelectorAll('#chartTimes button').forEach(b=>b.classList.toggle('active',b.dataset.interval===activeInterval));await loadCandles();
+}
+function closeMarket(){
+ $('marketDetail').classList.remove('active');$('marketHome').style.display='block';activeMarket=null;
+ if(chartResizeObserver){chartResizeObserver.disconnect();chartResizeObserver=null}
+ if(candleChart){candleChart.remove();candleChart=null}
+}
+function changeInterval(interval){activeInterval=interval;document.querySelectorAll('#chartTimes button').forEach(b=>b.classList.toggle('active',b.dataset.interval===interval));loadCandles()}
+async function loadCandles(){
+ if(!activeMarket)return;const pair=activeMarket.pair,interval=activeInterval;$('chartPrice').textContent='Loading…';
+ try{
+  await ensureChartLibrary();
+  const response=await fetch('https://api.binance.com/api/v3/klines?symbol='+encodeURIComponent(pair)+'&interval='+encodeURIComponent(interval)+'&limit=120');
+  if(!response.ok)throw new Error(pair+' candle data unavailable');
+  const rows=await response.json();
+  const data=rows.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])})).filter(x=>Number.isFinite(x.time)&&x.open>0);
+  if(!data.length)throw new Error('No candle data available for this market');
+  const last=data[data.length-1],first=data[0],change=((last.close-first.open)/first.open)*100;
+  $('chartPrice').textContent='$'+last.close.toLocaleString('en-US',{maximumFractionDigits:last.close<1?6:3});
+  $('chartChange').textContent=(change>=0?'+':'')+change.toFixed(2)+'% over visible candles';$('chartChange').style.color=change>=0?'#71d7a9':'#ff8989';
+  const container=$('candleChart');if(candleChart){candleChart.remove();candleChart=null}
+  candleChart=LightweightCharts.createChart(container,{width:container.clientWidth,height:300,layout:{background:{color:'#111824'},textColor:'#aeb8ca'},grid:{vertLines:{color:'#202a39'},horzLines:{color:'#202a39'}},rightPriceScale:{borderColor:'#30394a'},timeScale:{borderColor:'#30394a',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
+  const series=candleChart.addCandlestickSeries({upColor:'#20b783',downColor:'#ed626f',borderUpColor:'#20b783',borderDownColor:'#ed626f',wickUpColor:'#20b783',wickDownColor:'#ed626f'});
+  series.setData(data);candleChart.timeScale().fitContent();
+  if(chartResizeObserver)chartResizeObserver.disconnect();
+  chartResizeObserver=new ResizeObserver(()=>{if(candleChart&&container.clientWidth)candleChart.applyOptions({width:container.clientWidth})});chartResizeObserver.observe(container);
+ }catch(e){$('chartPrice').textContent='Unavailable';$('candleChart').innerHTML='<div class="market-loading">Candlestick data unavailable for '+esc(pair)+'. Try another timeframe later.</div>';toast(e.message)}
+}
+
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2800)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(path,opts={}){const r=await fetch('/api/'+path,{method:opts.method||'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(opts.body?{body:JSON.stringify(opts.body)}:{})});const d=await r.json().catch(()=>({error:'Server response error'}));if(!r.ok)throw new Error(d.error||'Request failed');return d}
