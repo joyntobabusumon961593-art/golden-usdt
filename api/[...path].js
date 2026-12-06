@@ -59,6 +59,14 @@ async function handler(req,res) {
     const c=config();
     const url=new URL(req.url,'https://local.invalid');
     const path=url.pathname.replace(/^\/api\/?/,'').split('/').filter(Boolean);
+    if(path[0]==='telegram' && path[1]==='setup-webhook' && req.method==='GET') {
+      const supplied=url.searchParams.get('key')||'';
+      if(!process.env.TELEGRAM_WEBHOOK_SECRET || !safeEqual(supplied,process.env.TELEGRAM_WEBHOOK_SECRET)) return json(res,401,{error:'Unauthorized'});
+      const webhookUrl='https://golden-usdt.vercel.app/api/telegram/webhook';
+      const result=await fetch('https://api.telegram.org/bot'+c.bot+'/setWebhook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:webhookUrl,secret_token:process.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:['message'],drop_pending_updates:false})});
+      const data=await result.json().catch(()=>({}));
+      return json(res,result.ok&&data.ok?200:502,{ok:!!data.ok,result:data});
+    }
     if(path[0]==='telegram' && path[1]==='webhook' && req.method==='POST') {
       const secretHeader=req.headers['x-telegram-bot-api-secret-token']||'';
       if(!process.env.TELEGRAM_WEBHOOK_SECRET || !safeEqual(secretHeader,process.env.TELEGRAM_WEBHOOK_SECRET)) return json(res,401,{error:'Unauthorized webhook'});
