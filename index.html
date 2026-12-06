@@ -75,7 +75,8 @@
 </div></main>
 <nav class="nav hidden" id="nav"><button class="active" data-page="home" onclick="show('home')"><span>⌂</span>Home</button><button data-page="plan" onclick="show('plan')"><span>◇</span>Plans</button><button data-page="invite" onclick="show('invite')"><span>♧</span>Invite</button><button data-page="transactions" onclick="show('transactions')"><span>⇄</span>History</button><button data-page="profile" onclick="show('profile')"><span>◉</span>Profile</button></nav>
 <script>
-const $=id=>document.getElementById(id);let token=localStorage.getItem('golden_session')||'',me=null,depositInfo=null,isAdmin=false;
+const $=id=>document.getElementById(id);
+let token=localStorage.getItem('golden_session')||'',me=null,depositInfo=null,isAdmin=false;
 
 async function loadMarket(){
  const box=$('marketList');
@@ -91,14 +92,43 @@ async function loadMarket(){
    const price=Number(x.current_price);
    const formatted=price>=1000?price.toLocaleString('en-US',{maximumFractionDigits:2}):price>=1?price.toLocaleString('en-US',{maximumFractionDigits:3}):price.toLocaleString('en-US',{maximumSignificantDigits:5});
    const change=Number(x.price_change_percentage_24h||0);
-   return '<article class="market-item"><div class="coin-icon '+cls+'">'+mark+'</div><div class="coin-info"><div class="coin-top"><span class="coin-name">'+symbol+'</span><span class="coin-symbol">'+symbol+'/USD</span></div><div class="coin-price">{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2800)}
+   return '<article class="market-item"><div class="coin-icon '+cls+'">'+mark+'</div><div class="coin-info"><div class="coin-top"><span class="coin-name">'+symbol+'</span><span class="coin-symbol">'+symbol+'/USD</span></div><div class="coin-price">$'+formatted+'</div></div><div class="coin-change '+(change>=0?'up':'down')+'">'+(change>=0?'+':'')+change.toFixed(2)+'%</div></article>';
+  }).join('')||'<div class="market-loading">Market prices are temporarily unavailable.</div>';
+  box.dataset.loaded='1';
+  $('marketUpdated').textContent='24h change · Updated '+new Date().toLocaleTimeString();
+ }catch(e){
+  if(!box.dataset.loaded)box.innerHTML='<div class="market-loading">Live prices temporarily unavailable. Please refresh.</div>';
+ }
+}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2800)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(path,opts={}){const r=await fetch('/api/'+path,{method:opts.method||'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(opts.body?{body:JSON.stringify(opts.body)}:{})});const d=await r.json().catch(()=>({error:'Server response error'}));if(!r.ok)throw new Error(d.error||'Request failed');return d}
-async function start(){const tg=window.Telegram?.WebApp;try{$('connect').className='splash';$('retry').classList.add('hidden');$('joinActions').classList.add('hidden');$('gateTitle').classList.add('hidden');$('connectText').classList.add('hidden');if(!tg||!tg.initData){$('connect').className='card gate';$('gateTitle').classList.remove('hidden');$('gateTitle').textContent='OPEN IN TELEGRAM';$('connectText').classList.remove('hidden');$('connectText').textContent='Open @Golden_Usdt_bot and launch the Mini App from Telegram.';$('retry').classList.remove('hidden');return}tg.ready();tg.expand();const a=await fetch('/api/auth/telegram',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});const d=await a.json();if(a.status===403&&d.membership_required){token='';localStorage.removeItem('golden_session');$('connect').className='card gate';$('gateTitle').classList.remove('hidden');$('connectText').classList.remove('hidden');$('gateTitle').textContent='JOIN OUR TELEGRAM COMMUNITY';$('connectText').textContent='Join our official channel to continue.';$('joinActions').classList.remove('hidden');return}if(!a.ok)throw new Error(d.error||'Telegram login failed');token=d.token;isAdmin=!!d.is_admin;localStorage.setItem('golden_session',token);await loadApp()}catch(e){token='';localStorage.removeItem('golden_session');$('connect').className='card gate';$('gateTitle').classList.remove('hidden');$('connectText').classList.remove('hidden');$('gateTitle').textContent='GOLDEN USDT';$('connectText').textContent='Connection failed. Please try again.';$('retry').classList.remove('hidden');toast(e.message)}}
-async function loadApp(){const [m]=await Promise.all([api('me')]);me=m.user;if(!me)throw new Error('User account not found');$('connect').classList.add('hidden');$('topHeader').classList.remove('hidden');$('appContent').classList.remove('hidden');$('nav').classList.remove('hidden');$('balance').textContent=Number(me.balance||0).toFixed(3);$('welcome').textContent='Welcome, '+(me.first_name||'User');$('referrals').textContent=me.referrals||0;$('profileName').textContent=me.first_name||'—';$('profileId').textContent=me.telegram_user_id;$('profileUsername').textContent=me.username?'@'+me.username:'Not set';if(window.Telegram?.WebApp?.initDataUnsafe?.user?.id){const id=window.Telegram.WebApp.initDataUnsafe.user.id;$('inviteText').textContent='Your Telegram ID: '+id+' — referral links are not active yet.'}await Promise.all([loadDepositInfo(),loadTransactions(),loadMarket()])}
+async function start(){
+ const tg=window.Telegram?.WebApp;
+ try{
+  $('connect').className='splash';$('retry').classList.add('hidden');$('joinActions').classList.add('hidden');$('gateTitle').classList.add('hidden');$('connectText').classList.add('hidden');
+  if(!tg||!tg.initData){$('connect').className='card gate';$('gateTitle').classList.remove('hidden');$('gateTitle').textContent='OPEN IN TELEGRAM';$('connectText').classList.remove('hidden');$('connectText').textContent='Open @Golden_Usdt_bot and launch the Mini App from Telegram.';$('retry').classList.remove('hidden');return}
+  tg.ready();tg.expand();
+  const a=await fetch('/api/auth/telegram',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});
+  const d=await a.json();
+  if(a.status===403&&d.membership_required){token='';localStorage.removeItem('golden_session');$('connect').className='card gate';$('gateTitle').classList.remove('hidden');$('connectText').classList.remove('hidden');$('gateTitle').textContent='JOIN OUR TELEGRAM COMMUNITY';$('connectText').textContent='Join our official channel to continue.';$('joinActions').classList.remove('hidden');return}
+  if(!a.ok)throw new Error(d.error||'Telegram login failed');
+  token=d.token;isAdmin=!!d.is_admin;localStorage.setItem('golden_session',token);await loadApp();
+ }catch(e){
+  token='';localStorage.removeItem('golden_session');$('connect').className='card gate';$('gateTitle').classList.remove('hidden');$('connectText').classList.remove('hidden');$('gateTitle').textContent='GOLDEN USDT';$('connectText').textContent='Connection failed. Please try again.';$('retry').classList.remove('hidden');toast(e.message);
+ }
+}
+async function loadApp(){
+ const m=await api('me');me=m.user;if(!me)throw new Error('User account not found');
+ $('connect').classList.add('hidden');$('topHeader').classList.remove('hidden');$('appContent').classList.remove('hidden');$('nav').classList.remove('hidden');
+ $('balance').textContent=Number(me.balance||0).toFixed(3);$('welcome').textContent='Welcome, '+(me.first_name||'User');
+ $('profileName').textContent=me.first_name||'—';$('profileId').textContent=me.telegram_user_id;$('profileUsername').textContent=me.username?'@'+me.username:'Not set';
+ if(window.Telegram?.WebApp?.initDataUnsafe?.user?.id){const id=window.Telegram.WebApp.initDataUnsafe.user.id;$('inviteText').textContent='Your Telegram ID: '+id+' — referral links are not active yet.'}
+ await Promise.all([loadDepositInfo(),loadTransactions(),loadMarket()]);
+}
 async function loadDepositInfo(){try{depositInfo=await api('deposit-info');if(depositInfo.enabled&&depositInfo.wallet){$('depositWallet').value=depositInfo.wallet;$('depositForm').classList.remove('hidden');$('depositState').textContent='Send USDT only to this verified BEP20 address.'}else{$('depositState').textContent='Deposits are temporarily unavailable. Admin has not configured the official wallet.'}}catch(e){$('depositState').textContent=e.message}}
 async function loadTransactions(){try{const d=await api('transactions');const list=d.transactions||[];if(!list.length){$('txList').innerHTML='<div class="empty">No transactions yet.</div>';return}$('txList').innerHTML=list.map(x=>'<div class="history"><div class="row"><b>'+esc(x.type.toUpperCase())+'</b><span class="pill">'+esc(x.status)+'</span></div><div class="row muted"><span>'+esc(new Date(x.created_at).toLocaleString())+'</span><b>'+Number(x.amount).toFixed(3)+' USDT</b></div><div class="muted">'+(x.txid?'TXID: '+esc(x.txid):'Wallet: '+esc(x.wallet_address||''))+'</div></div>').join('')}catch(e){$('txList').innerHTML='<div class="empty error">'+esc(e.message)+'</div>'}}
-function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='transactions')loadTransactions();if(id==='home')loadMarket();if(id==='home')loadApp().catch(e=>toast(e.message));window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='transactions')loadTransactions();if(id==='home')loadMarket();window.scrollTo({top:0,behavior:'smooth'})}
 async function copyWallet(){try{await navigator.clipboard.writeText($('depositWallet').value);toast('Wallet address copied')}catch(e){$('depositWallet').select();toast('Select and copy the address')}}
 async function submitDeposit(){const amount=Number($('depAmount').value),txid=$('depTxid').value.trim();if(!(amount>0)||txid.length<20){toast('Enter a valid amount and transaction ID');return}try{await api('deposit',{method:'POST',body:{amount,txid}});toast('Deposit request submitted for review');$('depAmount').value='';$('depTxid').value='';await loadTransactions()}catch(e){toast(e.message)}}
 async function submitWithdrawal(){const amount=Number($('wdAmount').value),wallet=$('wdWallet').value.trim();if(!(amount>=3)||!/^0x[a-fA-F0-9]{40}$/.test(wallet)){toast('Enter amount ≥ 3 and a valid BEP20 wallet');return}try{await api('withdraw',{method:'POST',body:{amount,wallet_address:wallet}});toast('Withdrawal request submitted');$('wdAmount').value='';$('wdWallet').value='';await loadTransactions()}catch(e){toast(e.message)}}
