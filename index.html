@@ -192,7 +192,7 @@ async function loadMining(){
 }
 async function claimMining(){
  const btn=$('claimMining');btn.disabled=true;btn.textContent='CLAIMING…';
- try{const d=await api('mining/claim',{method:'POST',body:{}});if(d.claim?.new_balance!==undefined)$('balance').textContent=Number(d.claim.new_balance).toFixed(3);await loadMining();toast('$0.03 USDT added to your balance')}
+ try{const d=await api('mining/claim',{method:'POST',body:{}});if(d.claim?.new_balance!==undefined)$('balance').textContent=Number(d.claim.new_balance).toFixed(3);if(window.loadPlans)window.loadPlans();await loadMining();toast('$0.03 USDT added to your balance')}
  catch(e){toast(e.message);await loadMining()}
 }
 
