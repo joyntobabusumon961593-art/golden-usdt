@@ -294,7 +294,7 @@ async function handler(req,res) {
           db('golden_withdrawals?'+filter+'select=id,telegram_user_id,amount,wallet_address,txid,status,created_at&order=created_at.desc&limit=300')
         ]);
         const combined=[...(d.data||[]).map(x=>({...x,type:'deposit',telegram_id:String(x.telegram_user_id),txid:x.txid,wallet:x.wallet_address})),...(w.data||[]).map(x=>({...x,type:'withdrawal',telegram_id:String(x.telegram_user_id),wallet:x.wallet_address}))];
-        const ids=[...new Set(combined.map(x=>x.telegram_id).filter(id=>/^\\d+$/.test(id)))];
+        const ids=[...new Set(combined.map(x=>x.telegram_id).filter(id=>/^\d+$/.test(id)))];
         let userMap={};
         if(ids.length){
           const users=await db('golden_users?telegram_user_id=in.('+ids.join(',')+')&select=telegram_user_id,first_name,username');
