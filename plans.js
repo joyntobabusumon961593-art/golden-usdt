@@ -12,8 +12,6 @@
       var data=plansCache||await (plansPromise||(plansPromise=api('plans').then(function(d){plansCache=d;return d;}).finally(function(){plansPromise=null;})));
       var plans=Array.isArray(data.plans)?data.plans:[];
       var purchases=Array.isArray(data.purchases)?data.purchases:[];
-      var reserve=document.getElementById('planReserve');
-      if(reserve)reserve.textContent='$'+money(data.reserve_balance)+' USDT';
       cards.innerHTML=plans.map(function(p){
         var id=String(p.id||''), title=String(p.title||id).toUpperCase();
         return '<article class="plan-card"><div class="plan-name">'+escPlan(title)+'</div><div class="plan-price">$'+money(p.price)+' <small>USDT</small></div><div class="plan-facts"><div><small>DAILY REWARD</small><b>$'+money(p.daily_reward)+'</b></div><div><small>DURATION</small><b>'+Number(p.duration_days||15)+' DAYS</b></div></div><button class="btn gold wide" type="button" onclick="buyPlan(\''+escPlan(id)+'\',\''+escPlan(title)+'\','+Number(p.price||0)+')">BUY PLAN</button></article>';
