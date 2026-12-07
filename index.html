@@ -255,8 +255,10 @@ async function ensureChartLibrary(){
  if(window.LightweightCharts)return;
  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js';s.onload=resolve;s.onerror=()=>reject(new Error('Chart library could not load'));document.head.appendChild(s)});
 }
-async function loadMarket(){
+let marketCacheAt=0;
+async function loadMarket(force=false){
  const box=$('marketList');
+ if(!force && box.dataset.loaded==='1' && Date.now()-marketCacheAt<60000)return;
  try{
   const ids='bitcoin,ethereum,binancecoin,solana,the-open-network,usd-coin';
   const res=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+ids+'&price_change_percentage=24h');
@@ -271,7 +273,7 @@ async function loadMarket(){
    const change=Number(x.price_change_percentage_24h||0);
    return '<article class="market-item" role="button" tabindex="0" onclick="openMarket(\''+symbol+'\',\''+symbol+'\',\''+symbol+'USDT\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')openMarket(\''+symbol+'\',\''+symbol+'\',\''+symbol+'USDT\')"><div class="coin-icon '+cls+'">'+mark+'</div><div class="coin-info"><div class="coin-top"><span class="coin-name">'+symbol+'</span><span class="coin-symbol">'+symbol+'/USD</span></div><div class="coin-price">$'+formatted+'</div></div><div class="coin-change '+(change>=0?'up':'down')+'">'+(change>=0?'+':'')+change.toFixed(2)+'%</div></article>';
   }).join('')||'<div class="market-loading">Market prices are temporarily unavailable.</div>';
-  box.dataset.loaded='1';$('marketUpdated').textContent='24h change · Updated '+new Date().toLocaleTimeString();
+  box.dataset.loaded='1';marketCacheAt=Date.now();$('marketUpdated').textContent='24h change · Updated '+new Date().toLocaleTimeString();
  }catch(e){if(!box.dataset.loaded)box.innerHTML='<div class="market-loading">Live prices temporarily unavailable. Please refresh.</div>'}
 }
 async function openMarket(name,symbol,pair){
@@ -377,7 +379,7 @@ async function loadApp(){
  setBalanceDisplay(me.balance||0);$('welcome').textContent='Welcome, '+(me.first_name||'User');await loadMining();
  const tgUser=window.Telegram?.WebApp?.initDataUnsafe?.user||{};$('profileName').textContent=me.first_name||tgUser.first_name||'Telegram User';$('profileUsername').textContent=me.username?'@'+me.username:(tgUser.username?'@'+tgUser.username:'Username not set');const photo=tgUser.photo_url||'';if(photo&&/^https:\/\//i.test(photo)){$('profileAvatar').src=photo;$('profileAvatar').classList.remove('hidden');$('profileAvatarFallback').classList.add('hidden');}else{$('profileAvatar').classList.add('hidden');$('profileAvatarFallback').classList.remove('hidden');}
  const telegramId=me.telegram_user_id||window.Telegram?.WebApp?.initDataUnsafe?.user?.id;if(telegramId){$('refLink').value='https://t.me/Golden_Usdt_bot?start=ref_'+telegramId;$('refCount').textContent=Number(me.referrals||0);$('refEarn').textContent='$0.000 USDT';$('inviteText').textContent='Share this link with new users. Signup bonus and withdrawal commission are credited automatically when eligible.'}else{$('refLink').value='Referral link unavailable';}
- const initialLoads=[loadDepositInfo(),loadTransactions(),loadMarket()];if(window.loadPlans)initialLoads.push(window.loadPlans());await Promise.all(initialLoads);
+ const initialLoads=[loadDepositInfo(),loadTransactions()];if(window.loadPlans)initialLoads.push(window.loadPlans());await Promise.all(initialLoads);loadMarket();
 }
 async function loadDepositInfo(){try{depositInfo=await api('deposit-info');if(depositInfo.enabled&&depositInfo.wallet){$('depositWallet').value=depositInfo.wallet;$('depositForm').classList.remove('hidden');$('depositState').textContent='Send USDT only to this verified BEP20 address.'}else{$('depositState').textContent='Deposits are temporarily unavailable. Admin has not configured the official wallet.'}}catch(e){$('depositState').textContent=e.message}}
 let transactionFilter='all';
