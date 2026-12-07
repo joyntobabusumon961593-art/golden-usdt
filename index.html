@@ -384,7 +384,7 @@ start();
 </script>
 <script>
 (function(){
- const mark='<span class="usdt-token-mark" aria-label="USDT on BNB Smart Chain" title="USDT · BNB Smart Chain"><svg viewBox="0 0 32 32" role="img" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#26A17B"/><path fill="#fff" d="M8 8h16v3H8zm6.5 4h3v12h-3zM6.5 13.5c2.7 1 6.1 1.5 9.5 1.5s6.8-.5 9.5-1.5v3c-2.7 1-6.1 1.5-9.5 1.5s-6.8-.5-9.5-1.5z"/></svg></span>';
+ const mark='<span class="usdt-token-mark" aria-label="Tether USDT" title="Tether (USDT)"><svg viewBox="0 0 32 32" role="img" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#26A17B"/><path fill="#fff" d="M8.595 7.819h14.81v3.608h-5.414v2.365c4.393.202 7.694 1.073 7.694 2.116s-3.301 1.914-7.694 2.117v7.584h-3.913v-7.582c-4.4-.203-7.709-1.074-7.709-2.118s3.309-1.916 7.709-2.118v-2.365H8.595V7.819zm5.414 6.336c-3.888.174-6.79.85-6.79 1.66s2.902 1.487 6.79 1.658v-3.318zm3.913 3.318c3.88-.172 6.775-.847 6.775-1.657 0-.808-2.895-1.485-6.775-1.658v3.315z"/></svg></span>';
  function decorate(root){
   if(!root||root.nodeType!==Node.ELEMENT_NODE)return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
