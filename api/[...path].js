@@ -293,7 +293,18 @@ async function handler(req,res) {
           db('golden_deposit_requests?'+filter+'select=id,telegram_user_id,amount,txid,wallet_address,status,created_at&order=created_at.desc&limit=300'),
           db('golden_withdrawals?'+filter+'select=id,telegram_user_id,amount,wallet_address,txid,status,created_at&order=created_at.desc&limit=300')
         ]);
-        return json(res,200,{transactions:[...(d.data||[]).map(x=>({...x,type:'deposit',telegram_id:x.telegram_user_id,txid:x.txid,wallet:x.wallet_address})),...(w.data||[]).map(x=>({...x,type:'withdrawal',telegram_id:x.telegram_user_id,wallet:x.wallet_address}))].sort((x,y)=>new Date(y.created_at)-new Date(x.created_at))});
+        const combined=[...(d.data||[]).map(x=>({...x,type:'deposit',telegram_id:String(x.telegram_user_id),txid:x.txid,wallet:x.wallet_address})),...(w.data||[]).map(x=>({...x,type:'withdrawal',telegram_id:String(x.telegram_user_id),wallet:x.wallet_address}))];
+        const ids=[...new Set(combined.map(x=>x.telegram_id).filter(id=>/^\\d+$/.test(id)))];
+        let userMap={};
+        if(ids.length){
+          const users=await db('golden_users?telegram_user_id=in.('+ids.join(',')+')&select=telegram_user_id,first_name,username');
+          userMap=Object.fromEntries((users.data||[]).map(u=>[String(u.telegram_user_id),{first_name:u.first_name||'User',username:u.username||''}]));
+        }
+        const transactions=combined.map(x=>({...x,...(userMap[x.telegram_id]||{first_name:'User',username:''})})).sort((x,y)=>{
+          const diff=Date.parse(y.created_at||0)-Date.parse(x.created_at||0);
+          return Number.isFinite(diff)&&diff!==0?diff:Number(y.id||0)-Number(x.id||0);
+        });
+        return json(res,200,{transactions});
       }
       if(path[1]==='transactions' && path[2] && req.method==='POST') {
         const id=path[2], action=path[3];
