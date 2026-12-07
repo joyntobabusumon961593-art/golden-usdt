@@ -386,16 +386,36 @@ start();
 (function(){
  const mark='<span class="usdt-token-mark" aria-label="USDT on BNB Smart Chain" title="USDT · BNB Smart Chain"><svg viewBox="0 0 32 32" role="img" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#26A17B"/><path fill="#fff" d="M8 8h16v3H8zm6.5 4h3v12h-3zM6.5 13.5c2.7 1 6.1 1.5 9.5 1.5s6.8-.5 9.5-1.5v3c-2.7 1-6.1 1.5-9.5 1.5s-6.8-.5-9.5-1.5z"/></svg></span>';
  function decorate(root){
+  if(!root||root.nodeType!==Node.ELEMENT_NODE)return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
-   if(!n.nodeValue||!/(^|\\s)USDT(?=\\s|$|[.,·/])/i.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
-   const p=n.parentElement;if(!p||p.closest('script,style,textarea,input,.usdt-token-mark'))return NodeFilter.FILTER_REJECT;
+   if(!n.nodeValue||!/(^|\s)USDT(?=\s|$|[.,·/])/i.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
+   const p=n.parentElement;
+   if(!p||p.closest('script,style,textarea,input,.usdt-token-mark'))return NodeFilter.FILTER_REJECT;
    return NodeFilter.FILTER_ACCEPT;
   }});
   const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-  nodes.forEach(n=>{const parts=n.nodeValue.split(/(USDT)/gi);if(parts.length<2)return;const f=document.createDocumentFragment();parts.forEach(part=>{if(/^USDT$/i.test(part)){const t=document.createElement('span');t.innerHTML=mark;f.appendChild(t.firstElementChild);f.appendChild(document.createTextNode(part))}else if(part)f.appendChild(document.createTextNode(part))});n.parentNode.replaceChild(f,n)});
+  nodes.forEach(n=>{
+   const parts=n.nodeValue.split(/(USDT)/gi);if(parts.length<2||!n.parentNode)return;
+   const f=document.createDocumentFragment();
+   parts.forEach(part=>{
+    if(/^USDT$/i.test(part)){
+     const t=document.createElement('span');t.innerHTML=mark;
+     f.appendChild(t.firstElementChild);f.appendChild(document.createTextNode(part));
+    }else if(part)f.appendChild(document.createTextNode(part));
+   });
+   n.parentNode.replaceChild(f,n);
+  });
  }
  decorate(document.body);
- new MutationObserver(records=>records.forEach(rec=>rec.addedNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE){const p=node.parentElement;if(p&&!p.closest('script,style,textarea,input,.usdt-token-mark'))decorate(p)}else if(node.nodeType===Node.ELEMENT_NODE&&!node.matches('script,style,textarea,input,.usdt-token-mark'))decorate(node)}))).observe(document.body,{childList:true,subtree:true});
+ const observer=new MutationObserver(records=>{
+  records.forEach(rec=>rec.addedNodes.forEach(node=>{
+   // Ignore text nodes: decorating a USDT text node again caused an endless mutation loop.
+   if(node.nodeType===Node.ELEMENT_NODE&&!node.matches('script,style,textarea,input,.usdt-token-mark')){
+    decorate(node);
+   }
+  }));
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
